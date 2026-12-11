@@ -1,0 +1,1625 @@
+<!DOCTYPE html>
+<html lang="en" data-mode="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Interactive CPU scheduling simulator: FCFS, SJF, SRTF, Priority and Round Robin with Gantt charts, metrics and comparison.">
+<title>CPU Scheduling Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+ * CPU Scheduling Lab — style.css
+ * Theme tokens · layout · components · responsive · motion
+ * ============================================================ */
+
+/* ---------- Theme tokens ---------- */
+:root,
+:root[data-mode="dark"] {
+  color-scheme: dark;
+  --bg: #0b1222;
+  --surface: #111b33;
+  --surface-2: #0d1630;
+  --sidebar: #0d1529;
+  --text: #e6edf7;
+  --muted: #94a3bd;
+  --border: #1f2b48;
+  --border-strong: #2c3a5c;
+  --accent: #22d3ee;
+  --accent-text: #67e8f9;
+  --on-accent: #042029;
+  --active: #16233f;
+  --formula-bg: #241c45;
+  --formula-text: #f0abfc;
+  --danger: #f87171;
+  --danger-bg: rgba(248, 113, 113, .1);
+  --success: #34d399;
+  --idle: #334155;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .3);
+  --focus: #67e8f9;
+}
+:root[data-mode="light"] {
+  color-scheme: light;
+  --bg: #f4f6fa;
+  --surface: #ffffff;
+  --surface-2: #f7f9fc;
+  --sidebar: #ffffff;
+  --text: #111a2e;
+  --muted: #5b6880;
+  --border: #e2e7ef;
+  --border-strong: #cfd6e2;
+  --accent: #0891b2;
+  --accent-text: #0e7490;
+  --on-accent: #ffffff;
+  --active: #e7f6fa;
+  --formula-bg: #f6efff;
+  --formula-text: #9d174d;
+  --danger: #dc2626;
+  --danger-bg: #fef2f2;
+  --success: #059669;
+  --idle: #cbd5e1;
+  --shadow: 0 1px 2px rgba(17, 26, 46, .05);
+  --focus: #0891b2;
+}
+
+/* ---------- Base ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+* { min-width: 0; }
+[hidden] { display: none !important; }
+html { scroll-padding-top: 64px; scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 14px/1.5 Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased; overflow-x: hidden;
+}
+code, .mono { font-family: "JetBrains Mono", ui-monospace, Consolas, monospace; }
+h1, h2, h3 { margin: 0; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.skip-link { position: absolute; left: 12px; top: -48px; z-index: 50; background: var(--accent); color: var(--on-accent); padding: 8px 12px; border-radius: 6px; font-weight: 600; text-decoration: none; }
+.skip-link:focus { top: 8px; }
+
+/* ---------- Layout ---------- */
+.app { display: grid; grid-template-columns: 232px minmax(0, 1fr); min-height: 100vh; }
+.main-col { min-width: 0; }
+.content { padding: 22px clamp(14px, 2.4vw, 28px) 24px; max-width: 1360px; outline: none; }
+
+/* ---------- Sidebar ---------- */
+.sidebar {
+  position: sticky; top: 0; height: 100vh; overflow-y: auto; z-index: 30;
+  background: var(--sidebar); border-right: 1px solid var(--border); padding: 14px 12px 20px;
+}
+.brand { display: flex; align-items: center; gap: 10px; padding: 2px 6px 14px; margin-bottom: 6px; border-bottom: 1px solid var(--border); }
+.brand-logo { width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; flex: none; background: linear-gradient(135deg, #22d3ee, #6366f1 65%, #a855f7); }
+.brand-name { display: block; font-weight: 700; font-size: 14.5px; line-height: 1.2; }
+.brand-sub { display: block; color: var(--muted); font-size: 11.5px; }
+.side-label { font-size: 11px; font-weight: 600; color: var(--muted); margin: 14px 10px 4px; letter-spacing: .02em; }
+.side-list { list-style: none; margin: 0; padding: 0; }
+.side-item {
+  position: relative; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 38px;
+  padding: 6px 10px; margin-bottom: 2px; border: 1px solid transparent; border-radius: 7px;
+  background: none; text-align: left; font-size: 13.5px; font-weight: 500; line-height: 1.25;
+  transition: background-color .15s ease, border-color .15s ease;
+}
+.side-item:hover { background: var(--active); }
+.side-item[aria-current="true"] { background: var(--active); border-color: var(--border); font-weight: 600; }
+.side-item[aria-current="true"]::before {
+  content: ""; position: absolute; left: -1px; top: 7px; bottom: 7px; width: 3px; border-radius: 3px; background: var(--accent);
+  animation: bar-in .2s ease;
+}
+.side-icon { width: 18px; flex: none; text-align: center; color: var(--accent-text); font-size: 13px; font-family: "JetBrains Mono", monospace; }
+.side-text small { display: block; color: var(--muted); font-weight: 400; font-size: 11.5px; }
+.scrim { display: none; }
+
+/* ---------- Top bar ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 20; height: 52px; display: flex; align-items: center; gap: 12px; padding: 0 24px;
+  background: color-mix(in srgb, var(--bg) 90%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--border);
+}
+.crumbs { margin-right: auto; overflow: hidden; }
+.crumbs ol { list-style: none; display: flex; gap: 6px; margin: 0; padding: 0; font-size: 13.5px; white-space: nowrap; }
+.crumbs li { color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
+.crumbs li + li::before { content: "/"; margin-right: 6px; color: var(--border-strong); }
+.crumbs [aria-current] { color: var(--text); font-weight: 600; }
+.top-links { display: flex; gap: 2px; }
+.top-links a { color: var(--muted); text-decoration: none; font-weight: 500; font-size: 13.5px; padding: 6px 11px; border-radius: 7px; transition: background-color .15s, color .15s; }
+.top-links a:hover { background: var(--active); color: var(--text); }
+.icon-btn {
+  width: 34px; height: 34px; display: grid; place-items: center; flex: none;
+  border: 1px solid var(--border); border-radius: 8px; background: var(--surface); transition: background-color .15s;
+}
+.icon-btn:hover { background: var(--active); }
+.icon-btn svg { width: 17px; height: 17px; }
+.menu-btn { display: none; }
+
+/* ---------- Page head ---------- */
+.page-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px 24px; flex-wrap: wrap; margin-bottom: 18px; }
+.page-head h1 { font-size: 22px; line-height: 1.2; letter-spacing: -.015em; }
+.page-desc { margin: 4px 0 0; color: var(--muted); font-size: 13.5px; max-width: 72ch; }
+.flow { list-style: none; display: flex; gap: 6px; margin: 0; padding: 0; flex-wrap: wrap; }
+.flow li { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); padding: 4px 10px 4px 4px; border: 1px solid var(--border); border-radius: 99px; background: var(--surface); }
+.flow span { width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 700; background: var(--active); color: var(--accent-text); }
+
+/* ---------- Cards ---------- */
+.grid-2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; margin-bottom: 16px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; box-shadow: var(--shadow); margin-bottom: 16px; }
+.grid-2 .card { margin-bottom: 0; }
+.card-title { font-size: 14.5px; font-weight: 600; }
+.card > .card-title, .card-head { padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--border); }
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.card-head .card-title { padding: 0; margin: 0; border: 0; }
+.card-meta { color: var(--muted); font-size: 12px; font-family: "JetBrains Mono", monospace; }
+.sub-title { font-size: 12.5px; font-weight: 600; color: var(--muted); margin: 16px 0 8px; }
+.help { color: var(--muted); font-size: 12px; margin: 6px 0 0; }
+.empty-inline { color: var(--muted); font-size: 13px; margin: 0; }
+
+/* ---------- Controls ---------- */
+.block { border: 0; padding: 0; margin: 0 0 18px; min-width: 0; }
+.block:last-child { margin-bottom: 0; }
+.block-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.step-label { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; padding: 0; margin: 0 0 8px; }
+.block-head .step-label { margin: 0; }
+.step-num { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; flex: none; font-size: 11px; font-weight: 700; background: var(--accent); color: var(--on-accent); }
+.field-label { display: block; font-size: 12.5px; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
+
+.segmented { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; padding: 3px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); }
+.segmented button {
+  min-height: 32px; border: 0; border-radius: 6px; background: none; color: var(--muted);
+  font-size: 12.5px; font-weight: 500; padding: 4px 8px; transition: background-color .15s, color .15s;
+}
+.segmented button:hover { color: var(--text); }
+.segmented button[aria-checked="true"] { background: var(--active); color: var(--text); font-weight: 600; box-shadow: inset 0 -2px 0 var(--accent); }
+
+.toolbar { display: flex; gap: 6px; flex-wrap: wrap; }
+.btn {
+  min-height: 30px; padding: 0 11px; border: 1px solid var(--border); border-radius: 7px; background: var(--surface-2);
+  font-size: 12.5px; font-weight: 500; transition: background-color .15s, border-color .15s;
+}
+.btn:hover { background: var(--active); border-color: var(--border-strong); }
+.btn:active, .run-btn:active { transform: translateY(1px); }
+
+input.num {
+  width: 100%; min-height: 32px; padding: 0 8px; border: 1px solid var(--border); border-radius: 7px; background: var(--surface-2);
+  font-size: 13.5px; text-align: center; font-variant-numeric: tabular-nums; transition: border-color .15s;
+}
+input.num:hover { border-color: var(--border-strong); }
+input.num[aria-invalid="true"] { border-color: var(--danger); background: var(--danger-bg); }
+.quantum-row { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 14px; align-items: center; }
+input[type="range"] { width: 100%; accent-color: var(--accent); }
+
+.table-scroll { overflow-x: auto; }
+.process-table { width: 100%; border-collapse: collapse; }
+.process-table th { font-size: 11.5px; font-weight: 600; color: var(--muted); text-align: left; padding: 2px 4px 6px; white-space: nowrap; }
+.process-table td { padding: 3px 4px; }
+.process-table td:first-child { width: 64px; }
+.process-table td:last-child { width: 36px; text-align: right; }
+.process-table.priority-off .priority-cell input { opacity: .55; }
+.process-table tbody tr { animation: row-in .25s ease both; }
+.pid { display: inline-flex; align-items: center; gap: 7px; font-weight: 600; font-size: 13px; font-family: "JetBrains Mono", monospace; }
+.swatch { width: 9px; height: 9px; border-radius: 2px; flex: none; }
+.swatch.idle { background: repeating-linear-gradient(45deg, var(--idle) 0 2px, transparent 2px 4px); border: 1px solid var(--idle); }
+.icon-del { width: 28px; height: 28px; border: 0; border-radius: 6px; background: none; color: var(--muted); font-size: 17px; line-height: 1; }
+.icon-del:hover { background: var(--danger-bg); color: var(--danger); }
+.empty-row { color: var(--muted); font-size: 13px; text-align: center; padding: 14px; border: 1px dashed var(--border); border-radius: 8px; margin: 4px 0 0; }
+
+.error-box { margin-top: 10px; padding: 8px 12px; border: 1px solid color-mix(in srgb, var(--danger) 45%, transparent); border-radius: 8px; background: var(--danger-bg); color: var(--danger); font-size: 12.5px; }
+.error-box ul { margin: 4px 0 0; padding-left: 18px; }
+.error-box p { margin: 0; font-weight: 600; }
+.field-error { color: var(--danger); font-size: 12px; margin: 6px 0 0; }
+
+.run-block { padding-top: 14px; border-top: 1px solid var(--border); }
+.run-btn {
+  width: 100%; min-height: 38px; border: 0; border-radius: 8px; background: var(--accent); color: var(--on-accent);
+  font-size: 13.5px; font-weight: 600; transition: filter .15s;
+}
+.run-btn:hover { filter: brightness(1.08); }
+
+/* ---------- Summary ---------- */
+.formulas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.formula { display: block; padding: 7px 12px; border-radius: 7px; background: var(--formula-bg); color: var(--formula-text); font-size: 12.5px; }
+.empty-state { text-align: center; color: var(--muted); padding: 34px 12px; margin-top: 14px; border: 1px dashed var(--border); border-radius: 10px; }
+.empty-state svg { color: var(--accent); }
+.empty-state p { margin: 4px 0 0; font-size: 13px; }
+.empty-state strong { color: var(--text); font-weight: 600; }
+.metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 12px 0 0; }
+.metric { padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); }
+.metric dt { color: var(--muted); font-size: 11.5px; }
+.metric dd { margin: 2px 0 0; font-family: "JetBrains Mono", monospace; font-size: 20px; font-weight: 600; color: var(--accent-text); font-variant-numeric: tabular-nums; }
+.order { list-style: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 0; padding: 0; }
+.order li { display: inline-flex; align-items: center; gap: 4px; font-family: "JetBrains Mono", monospace; font-size: 12px; }
+.order li + li::before { content: "→"; color: var(--muted); margin-right: 2px; }
+.order .tag { padding: 2px 7px; border-radius: 5px; color: #fff; font-weight: 600; }
+
+/* ---------- Gantt ---------- */
+.gantt-scroll { overflow-x: auto; padding-bottom: 6px; }
+.gantt { position: relative; min-width: 100%; }
+.gantt-bars { display: flex; height: 46px; border-radius: 6px; overflow: hidden; }
+.gantt-seg {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  color: #fff; border-right: 1px solid var(--surface); overflow: hidden; white-space: nowrap;
+  transform-origin: left center; animation: grow .45s cubic-bezier(.2, .8, .2, 1) both;
+}
+.gantt-seg:last-child { border-right: 0; }
+.gantt-seg b { font-size: 12px; font-weight: 600; font-family: "JetBrains Mono", monospace; }
+.gantt-seg small { font-size: 10.5px; opacity: .85; font-family: "JetBrains Mono", monospace; }
+.gantt-seg.idle { background: repeating-linear-gradient(45deg, var(--idle) 0 6px, transparent 6px 12px); color: var(--muted); }
+.gantt-ticks { position: relative; height: 20px; margin-top: 4px; font-family: "JetBrains Mono", monospace; font-size: 11px; color: var(--muted); }
+.gantt-ticks span { position: absolute; top: 0; transform: translateX(-50%); }
+.gantt-ticks span::before { content: ""; position: absolute; left: 50%; top: -4px; height: 4px; border-left: 1px solid var(--border-strong); }
+.gantt-ticks span.first { transform: none; }
+.gantt-ticks span.first::before { left: 0; }
+.gantt-ticks span.last { transform: translateX(-100%); }
+.gantt-ticks span.last::before { left: auto; right: 0; }
+.legend { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 10px 0 0; padding: 0; font-size: 12px; color: var(--muted); }
+.legend li { display: inline-flex; align-items: center; gap: 6px; }
+
+/* ---------- Tables ---------- */
+.data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.data-table th { font-size: 11.5px; font-weight: 600; color: var(--muted); text-align: left; padding: 4px 10px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+.data-table td { padding: 7px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+.data-table tbody th { padding: 7px 10px; font-size: 13px; color: var(--text); font-weight: 500; text-align: left; }
+.process-table tbody th { padding: 3px 4px; color: var(--text); text-align: left; }
+.data-table .num-col { text-align: right; font-variant-numeric: tabular-nums; }
+.data-table tbody tr { animation: row-in .35s ease both; }
+.data-table tfoot td { font-weight: 600; border-bottom: 0; color: var(--accent-text); font-family: "JetBrains Mono", monospace; }
+.data-table tfoot td:first-child { color: var(--text); font-family: inherit; }
+abbr[title] { text-decoration: none; cursor: help; }
+.short { display: none; }
+
+.log { margin-top: 14px; border: 1px solid var(--border); border-radius: 8px; }
+.log summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 12px; cursor: pointer; font-weight: 600; font-size: 13px; list-style: none; }
+.log summary::-webkit-details-marker { display: none; }
+.log summary > span:first-child::before { content: "▸"; display: inline-block; width: 16px; color: var(--accent-text); transition: transform .15s; }
+.log[open] summary > span:first-child::before { transform: rotate(90deg); }
+.log[open] summary { border-bottom: 1px solid var(--border); }
+.log .table-scroll { max-height: 420px; overflow: auto; }
+.log-table { font-size: 12.5px; }
+.log-table thead th { position: sticky; top: 0; background: var(--surface); }
+.log-table td:first-child { white-space: nowrap; font-family: "JetBrains Mono", monospace; }
+.log-table .q { display: flex; flex-wrap: wrap; gap: 3px; }
+.chip { display: inline-flex; align-items: center; gap: 4px; padding: 1px 6px; border-radius: 5px; font-family: "JetBrains Mono", monospace; font-size: 11.5px; color: #fff; font-weight: 600; white-space: nowrap; }
+.chip small { font-weight: 400; opacity: .85; }
+.chip.idle { background: var(--idle); color: var(--text); }
+.muted { color: var(--muted); }
+.reason { color: var(--muted); }
+
+/* ---------- Compare ---------- */
+.compare-list { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 10px; }
+.cmp-row { display: grid; grid-template-columns: 28px minmax(140px, 220px) minmax(0, 1fr) 64px 64px; align-items: center; gap: 12px; animation: row-in .35s ease both; }
+.cmp-rank { font-family: "JetBrains Mono", monospace; font-size: 12px; color: var(--muted); }
+.cmp-name { font-size: 13px; font-weight: 500; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.badge { font-size: 10.5px; font-weight: 600; padding: 1px 6px; border-radius: 99px; border: 1px solid var(--border-strong); color: var(--muted); }
+.badge.best { border-color: var(--accent); color: var(--accent-text); }
+.cmp-track { display: block; height: 8px; border-radius: 99px; background: var(--surface-2); border: 1px solid var(--border); overflow: hidden; }
+.cmp-fill { display: block; height: 100%; width: 0; border-radius: 99px; background: var(--border-strong); transition: width .7s cubic-bezier(.2, .8, .2, 1); }
+.cmp-row.best .cmp-fill { background: var(--accent); }
+.cmp-row.best .cmp-name { font-weight: 600; }
+.cmp-val { text-align: right; font-family: "JetBrains Mono", monospace; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.cmp-val small.short { display: none; }
+.cmp-val small { display: block; color: var(--muted); font-size: 10.5px; font-family: Inter, sans-serif; }
+.cmp-head { color: var(--muted); font-size: 11.5px; font-weight: 600; animation: none; }
+.cmp-head .cmp-val { font-family: Inter, sans-serif; font-size: 11.5px; }
+
+.footer { color: var(--muted); font-size: 12px; text-align: center; padding: 18px 0 8px; }
+
+/* ---------- Motion ---------- */
+@keyframes grow { from { transform: scaleX(0); opacity: .2; } }
+@keyframes row-in { from { opacity: 0; transform: translateY(6px); } }
+@keyframes bar-in { from { transform: scaleY(0); } }
+@keyframes fade-in { from { opacity: 0; } }
+.reveal { animation: row-in .35s ease both; }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 1150px) {
+  .grid-2 { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 860px) {
+  .app { grid-template-columns: minmax(0, 1fr); }
+  .menu-btn { display: grid; }
+  .top-links { display: none; }
+  .sidebar {
+    position: fixed; left: 0; top: 0; bottom: 0; width: min(280px, 86vw); height: auto;
+    transform: translateX(-105%); visibility: hidden; transition: transform .25s ease, visibility .25s;
+  }
+  body.drawer-open .sidebar { transform: none; visibility: visible; box-shadow: 12px 0 40px rgba(0, 0, 0, .35); }
+  body.drawer-open .scrim { display: block; position: fixed; inset: 0; z-index: 25; background: rgba(4, 9, 20, .5); animation: fade-in .2s ease; }
+  body.drawer-open { overflow: hidden; }
+  .side-item { min-height: 44px; }
+  .cmp-row { grid-template-columns: 22px minmax(0, 1fr) 58px 58px; }
+  .cmp-track { grid-column: 2 / -1; grid-row: 2; }
+  .cmp-head { display: none; }
+}
+@media (max-width: 600px) {
+  .topbar { padding: 0 12px; gap: 8px; }
+  .card { padding: 14px; }
+  .page-head h1 { font-size: 19px; }
+  .flow { display: none; }
+  .formulas, .metrics { grid-template-columns: minmax(0, 1fr); }
+  .long { display: none; }
+  .short { display: inline; }
+  .cmp-val small.short { display: block; }
+  .data-table th, .data-table td { padding: 6px 6px; }
+  .btn, .segmented button { min-height: 38px; }
+  input.num { min-height: 38px; font-size: 16px; }
+  .run-btn { min-height: 44px; }
+  .icon-btn { width: 40px; height: 40px; }
+  .icon-del { width: 36px; height: 36px; }
+  .segmented { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<div class="app">
+  <aside class="sidebar" id="sidebar" aria-label="Algorithms and examples">
+    <div class="brand">
+      <span class="brand-logo" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 18 18"><rect x="1" y="3" width="7" height="4" rx="1.5" fill="#fff"/><rect x="9" y="3" width="8" height="4" rx="1.5" fill="#fff" opacity=".6"/><rect x="1" y="11" width="11" height="4" rx="1.5" fill="#fff" opacity=".85"/></svg>
+      </span>
+      <div><span class="brand-name">CPU Scheduling Lab</span><span class="brand-sub">Operating Systems</span></div>
+    </div>
+    <nav aria-labelledby="sideAlgosLabel">
+      <h2 class="side-label" id="sideAlgosLabel">Algorithms</h2>
+      <ul class="side-list" id="sideAlgos"></ul>
+    </nav>
+    <nav aria-labelledby="sidePresetsLabel">
+      <h2 class="side-label" id="sidePresetsLabel">Examples</h2>
+      <ul class="side-list" id="sidePresets"></ul>
+    </nav>
+  </aside>
+  <div class="scrim" id="scrim" hidden></div>
+
+  <div class="main-col">
+    <header class="topbar">
+      <button class="icon-btn menu-btn" id="menuBtn" type="button" aria-label="Open menu" aria-controls="sidebar" aria-expanded="false">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14"/></svg>
+      </button>
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <ol><li>Simulator</li><li aria-current="page" id="crumbCurrent">FCFS</li></ol>
+      </nav>
+      <nav class="top-links" aria-label="Sections">
+        <a href="#controls">Controls</a><a href="#results">Results</a><a href="#compare">Compare</a>
+      </nav>
+      <button class="icon-btn" id="themeBtn" type="button" aria-label="Switch theme"></button>
+    </header>
+
+    <main class="content" id="main" tabindex="-1">
+      <div class="page-head">
+        <div>
+          <h1 id="pageTitle">First Come, First Served</h1>
+          <p id="pageDesc" class="page-desc"></p>
+        </div>
+        <ol class="flow" aria-label="How to use">
+          <li><span>1</span>Select algorithm</li>
+          <li><span>2</span>Enter processes</li>
+          <li><span>3</span>Run simulation</li>
+        </ol>
+      </div>
+
+      <div class="grid-2">
+        <section class="card" id="controls" aria-labelledby="controlsTitle">
+          <h2 class="card-title" id="controlsTitle">Controls</h2>
+
+          <fieldset class="block">
+            <legend class="step-label"><span class="step-num">1</span>Select algorithm</legend>
+            <div class="segmented" id="algoSwitch" role="radiogroup" aria-label="Scheduling algorithm"></div>
+            <p class="help" id="algoType"></p>
+          </fieldset>
+
+          <div class="block" id="quantumField" hidden>
+            <label class="field-label" for="quantumInput">Time quantum (q)</label>
+            <div class="quantum-row">
+              <input class="num" type="number" id="quantumInput" inputmode="numeric" min="1" max="99" step="1" aria-describedby="quantumHelp quantumError">
+              <input type="range" id="quantumRange" min="1" max="10" step="1" aria-label="Time quantum slider">
+            </div>
+            <p class="help" id="quantumHelp">Time units a process may run before it returns to the back of the queue.</p>
+            <p class="field-error" id="quantumError" role="alert" hidden></p>
+          </div>
+
+          <div class="block">
+            <div class="block-head">
+              <h3 class="step-label"><span class="step-num">2</span>Enter processes</h3>
+              <div class="toolbar">
+                <button class="btn" type="button" id="addProcessBtn">+ Add</button>
+                <button class="btn" type="button" id="randomBtn">Random</button>
+                <button class="btn" type="button" id="clearBtn">Clear</button>
+              </div>
+            </div>
+            <div class="table-scroll">
+              <table class="process-table" id="processTable">
+                <caption class="sr-only">Processes to schedule</caption>
+                <thead><tr><th scope="col">Process</th><th scope="col">Arrival time</th><th scope="col">Burst time</th><th scope="col" id="priorityHead">Priority</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+                <tbody id="processBody"></tbody>
+              </table>
+            </div>
+            <p class="empty-row" id="processEmpty" hidden>No processes. Add one or load an example from the sidebar.</p>
+            <p class="help" id="priorityHelp">Priority: a smaller number means higher priority.</p>
+            <div class="error-box" id="processErrors" role="alert" hidden></div>
+          </div>
+
+          <div class="block run-block">
+            <h3 class="step-label"><span class="step-num">3</span>Run simulation</h3>
+            <button class="run-btn" type="button" id="runBtn">Run simulation</button>
+          </div>
+        </section>
+
+        <section class="card" id="summary" aria-labelledby="summaryTitle">
+          <h2 class="card-title" id="summaryTitle">Summary</h2>
+          <div class="formulas" aria-label="Formulas">
+            <code class="formula">TAT = CT − AT</code>
+            <code class="formula">WT = TAT − BT</code>
+          </div>
+          <div class="empty-state" id="summaryEmpty">
+            <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><rect x="4" y="10" width="14" height="8" rx="2" fill="currentColor" opacity=".55"/><rect x="20" y="10" width="16" height="8" rx="2" fill="currentColor" opacity=".3"/><rect x="4" y="22" width="22" height="8" rx="2" fill="currentColor" opacity=".4"/></svg>
+            <p><strong>No simulation yet</strong></p>
+            <p>Choose an algorithm, enter processes and press <b>Run simulation</b>.</p>
+          </div>
+          <div id="summaryBody" hidden>
+            <dl class="metrics">
+              <div class="metric"><dt>Average waiting time</dt><dd id="mAvgWT">0.00</dd></div>
+              <div class="metric"><dt>Average turnaround time</dt><dd id="mAvgTAT">0.00</dd></div>
+              <div class="metric"><dt>Total time</dt><dd id="mMakespan">0</dd></div>
+              <div class="metric"><dt>CPU utilization</dt><dd id="mUtil">0%</dd></div>
+            </dl>
+            <h3 class="sub-title">Execution order</h3>
+            <ol class="order" id="executionOrder" aria-label="Execution order"></ol>
+          </div>
+          <div class="error-box" id="runError" role="alert" hidden></div>
+        </section>
+      </div>
+
+      <section class="card" id="gantt-card" aria-labelledby="ganttTitle">
+        <div class="card-head">
+          <h2 class="card-title" id="ganttTitle">Gantt chart</h2>
+          <span class="card-meta" id="ganttMeta"></span>
+        </div>
+        <p class="empty-inline" id="ganttEmpty">The chart appears here after you run a simulation.</p>
+        <div class="gantt-scroll" id="ganttScroll" tabindex="0" role="region" aria-label="Gantt chart, scroll sideways for long timelines" hidden>
+          <div class="gantt" id="gantt"></div>
+        </div>
+        <ul class="legend" id="ganttLegend" aria-label="Legend"></ul>
+      </section>
+
+      <section class="card" id="results" aria-labelledby="resultsTitle">
+        <h2 class="card-title" id="resultsTitle">Results per process</h2>
+        <p class="empty-inline" id="resultsEmpty">Completion, turnaround and waiting times appear here.</p>
+        <div id="resultsBody" hidden>
+          <div class="table-scroll">
+            <table class="data-table" id="resultTable">
+              <caption class="sr-only">Completion, turnaround and waiting time per process</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Process</th>
+                  <th scope="col" class="num-col"><span class="long">Arrival</span><abbr class="short" title="Arrival time">AT</abbr></th>
+                  <th scope="col" class="num-col"><span class="long">Burst</span><abbr class="short" title="Burst time">BT</abbr></th>
+                  <th scope="col" class="num-col"><span class="long">Priority</span><abbr class="short" title="Priority">Pr</abbr></th>
+                  <th scope="col" class="num-col"><abbr title="Completion time">CT</abbr></th>
+                  <th scope="col" class="num-col"><abbr title="Turnaround time">TAT</abbr></th>
+                  <th scope="col" class="num-col"><abbr title="Waiting time">WT</abbr></th>
+                </tr>
+              </thead>
+              <tbody id="resultBody"></tbody>
+              <tfoot id="resultFoot"></tfoot>
+            </table>
+          </div>
+
+          <details class="log" id="stepLog">
+            <summary><span>Step-by-step scheduling log</span><span class="card-meta" id="logCount"></span></summary>
+            <div class="table-scroll">
+              <table class="data-table log-table">
+                <caption class="sr-only">Every scheduling decision in order</caption>
+                <thead><tr><th scope="col">Time</th><th scope="col">Running</th><th scope="col">Ready queue</th><th scope="col" class="num-col">Remaining</th><th scope="col">Event</th><th scope="col">Reason</th></tr></thead>
+                <tbody id="logBody"></tbody>
+              </table>
+            </div>
+          </details>
+        </div>
+      </section>
+
+      <section class="card" id="compare" aria-labelledby="compareTitle">
+        <div class="card-head">
+          <h2 class="card-title" id="compareTitle">Compare algorithms</h2>
+          <button class="btn" type="button" id="compareBtn">Compare now</button>
+        </div>
+        <p class="help" id="compareNote">Runs all six algorithms on the same processes, ranked by average waiting time (lower is better).</p>
+        <p class="empty-inline" id="compareEmpty">Press <b>Compare now</b> or run a simulation.</p>
+        <ol class="compare-list" id="compareList" hidden></ol>
+      </section>
+
+      <footer class="footer">CPU Scheduling Lab · Operating Systems · runs entirely in your browser</footer>
+    </main>
+  </div>
+</div>
+
+<script>
+/* ===== js/data.js ===== */
+/* ============================================================
+ * data.js — State and data layer
+ * Algorithm metadata, preset examples, colour palette, the
+ * application state factory and input validation.
+ * No DOM access.
+ * ============================================================ */
+"use strict";
+
+const CPULab = { data: {}, calc: {}, engine: {}, algorithms: {}, compare: {}, ui: {} };
+
+(function (data) {
+  const ALGORITHMS = [
+    { key: "fcfs", name: "FCFS", full: "First Come, First Served", type: "Non-preemptive", usesPriority: false,
+      description: "Processes run in arrival order and keep the CPU until they finish. Equal arrivals keep input order." },
+    { key: "sjf", name: "SJF", full: "Shortest Job First", type: "Non-preemptive", usesPriority: false,
+      description: "When the CPU is free, the arrived process with the smallest burst time runs to completion." },
+    { key: "srtf", name: "SRTF", full: "Shortest Remaining Time First", type: "Preemptive", usesPriority: false,
+      description: "The process with the least remaining time always runs. A strictly shorter arrival preempts it." },
+    { key: "priorityNP", name: "Priority — Non-Preemptive", short: "Priority NP", full: "Priority Scheduling (Non-Preemptive)", type: "Non-preemptive", usesPriority: true,
+      description: "Smaller number = higher priority. Chosen when the CPU is free and never interrupted." },
+    { key: "priorityP", name: "Priority — Preemptive", short: "Priority P", full: "Priority Scheduling (Preemptive)", type: "Preemptive", usesPriority: true,
+      description: "Smaller number = higher priority. A strictly higher-priority arrival takes the CPU at once." },
+    { key: "rr", name: "Round Robin", short: "RR", full: "Round Robin", type: "Time-sliced", usesPriority: false, usesQuantum: true,
+      description: "A FIFO ready queue. Each process runs for at most one time quantum, then rejoins the back of the queue." }
+  ];
+
+  // [arrival, burst, priority]
+  const PRESETS = [
+    { title: "Example 1", note: "FCFS · convoy effect", algo: "fcfs", processes: [[0, 24, 1], [0, 3, 1], [0, 3, 1]] },
+    { title: "Example 2", note: "SJF · same arrival", algo: "sjf", processes: [[0, 6, 1], [0, 8, 1], [0, 7, 1], [0, 3, 1]] },
+    { title: "Example 3", note: "SRTF · preemption", algo: "srtf", processes: [[0, 8, 1], [1, 4, 1], [2, 9, 1], [3, 5, 1]] },
+    { title: "Example 4", note: "Priority (non-preemptive)", algo: "priorityNP", processes: [[0, 7, 3], [2, 4, 1], [4, 1, 4], [5, 4, 2], [6, 3, 5]] },
+    { title: "Example 5", note: "Priority (preemptive)", algo: "priorityP", processes: [[0, 5, 3], [1, 3, 1], [2, 4, 4], [3, 2, 2]] },
+    { title: "Example 6", note: "Round Robin · q = 3", algo: "rr", quantum: 3, processes: [[0, 5, 1], [1, 4, 1], [2, 2, 1], [4, 1, 1]] },
+    { title: "Example 7", note: "Round Robin · q = 2 · 5 processes", algo: "rr", quantum: 2, processes: [[0, 7, 1], [0, 9, 1], [5, 11, 1], [7, 7, 1], [7, 4, 1]] }
+  ];
+
+  const COLORS = ["#3b82f6", "#14b8a6", "#f97316", "#a855f7", "#ef4444", "#06b6d4", "#84cc16", "#ec4899", "#6366f1", "#eab308"];
+
+  const LIMITS = { maxProcesses: 20, maxArrival: 999, maxBurst: 99, maxPriority: 99, maxQuantum: 99 };
+
+  function getAlgorithm(key) {
+    return ALGORITHMS.find(a => a.key === key) || ALGORITHMS[0];
+  }
+
+  function createState() {
+    return { algo: "fcfs", quantum: "2", processes: [], loadedPreset: null };
+  }
+
+  function processId(index) {
+    return "P" + (index + 1);
+  }
+
+  function presetProcesses(preset) {
+    return preset.processes.map(([arrival, burst, priority], i) => ({
+      id: processId(i), arrival: String(arrival), burst: String(burst), priority: String(priority)
+    }));
+  }
+
+  // ---- Validation ----------------------------------------------------------
+  const WHOLE = /^-?\d+$/;
+
+  function parseWhole(raw) {
+    const text = String(raw ?? "").trim();
+    if (text === "") return { empty: true };
+    if (!WHOLE.test(text)) return { invalid: true };
+    return { value: Number(text) };
+  }
+
+  function checkField(raw, label, min, max) {
+    const parsed = parseWhole(raw);
+    if (parsed.empty) return { error: `${label} is required.` };
+    if (parsed.invalid) return { error: `${label} must be a whole number.` };
+    if (parsed.value < min) return { error: `${label} must be ${min === 0 ? "0 or more" : "at least " + min}.` };
+    if (parsed.value > max) return { error: `${label} must be ${max} or less.` };
+    return { value: parsed.value };
+  }
+
+  /**
+   * Validates the raw process rows.
+   * @param {Array} rows raw rows from state.processes (string values)
+   * @param {boolean} needPriority whether priority must be valid
+   * @returns {{processes: Array, errors: string[], fieldErrors: Object, priorityValid: boolean}}
+   */
+  function validateProcesses(rows, needPriority) {
+    const errors = [], fieldErrors = {}, processes = [];
+    let priorityValid = true;
+    if (!Array.isArray(rows) || rows.length === 0) {
+      errors.push("Add at least one process.");
+      return { processes, errors, fieldErrors, priorityValid: false };
+    }
+    if (rows.length > LIMITS.maxProcesses) errors.push(`Use at most ${LIMITS.maxProcesses} processes.`);
+
+    const seen = new Set();
+    rows.forEach((row, i) => {
+      if (seen.has(row.id)) errors.push(`${row.id}: duplicate process ID.`);
+      seen.add(row.id);
+
+      const arrival = checkField(row.arrival, "Arrival time", 0, LIMITS.maxArrival);
+      const burst = checkField(row.burst, "Burst time", 1, LIMITS.maxBurst);
+      const priority = checkField(row.priority, "Priority", 0, LIMITS.maxPriority);
+      if (priority.error) priorityValid = false;
+
+      const rowErrors = [["arrival", arrival], ["burst", burst]];
+      if (needPriority) rowErrors.push(["priority", priority]);
+      rowErrors.forEach(([field, result]) => {
+        if (result.error) {
+          fieldErrors[`${i}:${field}`] = result.error;
+          errors.push(`${row.id}: ${result.error}`);
+        }
+      });
+      processes.push({ id: row.id, arrival: arrival.value, burst: burst.value, priority: priority.error ? null : priority.value });
+    });
+    return { processes: errors.length ? [] : processes, errors, fieldErrors, priorityValid };
+  }
+
+  function validateQuantum(raw) {
+    const result = checkField(raw, "Time quantum", 1, LIMITS.maxQuantum);
+    return result.error ? { error: result.error } : { value: result.value };
+  }
+
+  Object.assign(data, {
+    ALGORITHMS, PRESETS, COLORS, LIMITS,
+    getAlgorithm, createState, processId, presetProcesses, validateProcesses, validateQuantum
+  });
+})(CPULab.data);
+
+</script>
+<script>
+/* ===== js/calculations.js ===== */
+/* ============================================================
+ * calculations.js — shared helpers for the engine and the
+ * metrics: CT, TAT, WT, averages, CPU utilisation.
+ * No DOM access.
+ * ============================================================ */
+"use strict";
+
+(function (calc) {
+  /** Working copies so a simulation never mutates the caller's input. */
+  function makeCopies(processes) {
+    return processes.map((p, index) => ({
+      id: p.id, arrival: p.arrival, burst: p.burst, priority: p.priority, remaining: p.burst, index
+    }));
+  }
+
+  /** Appends a slice, merging it with the previous one when it continues the same process. */
+  function addToGantt(gantt, pid, start, end) {
+    const last = gantt[gantt.length - 1];
+    if (last && last.pid === pid && last.end === start) last.end = end;
+    else gantt.push({ pid, start, end });
+  }
+
+  function average(values) {
+    return values.length ? values.reduce((sum, v) => sum + v, 0) / values.length : 0;
+  }
+
+  /** Execution order without idle slices, e.g. ["P1", "P2", "P1"]. */
+  function executionOrder(gantt) {
+    return gantt.filter(s => s.pid !== "Idle").map(s => s.pid);
+  }
+
+  /**
+   * Adds result rows and summary metrics to a raw simulation.
+   * TAT = CT − AT, WT = TAT − BT.
+   */
+  function finishResult(processes, sim) {
+    const rows = processes.map(p => {
+      const ct = sim.completion[p.id];
+      const tat = ct - p.arrival;
+      return { id: p.id, arrival: p.arrival, burst: p.burst, priority: p.priority, ct, tat, wt: tat - p.burst };
+    });
+    const start = sim.gantt.length ? sim.gantt[0].start : 0;
+    const end = sim.gantt.length ? sim.gantt[sim.gantt.length - 1].end : 0;
+    const idleTime = sim.gantt.filter(s => s.pid === "Idle").reduce((sum, s) => sum + s.end - s.start, 0);
+    const busy = end - start - idleTime;
+    return Object.assign(sim, {
+      rows,
+      avgWT: average(rows.map(r => r.wt)),
+      avgTAT: average(rows.map(r => r.tat)),
+      makespan: end,
+      idleTime,
+      utilization: end - start > 0 ? busy / (end - start) : 0,
+      order: executionOrder(sim.gantt)
+    });
+  }
+
+  Object.assign(calc, { makeCopies, addToGantt, average, executionOrder, finishResult });
+})(CPULab.calc);
+
+</script>
+<script>
+/* ===== js/algorithms/engine.js ===== */
+/* ============================================================
+ * engine.js — Scheduling engine
+ * One time unit per loop, shared by FCFS, SJF, SRTF and both
+ * Priority algorithms (strategy: each supplies a key function).
+ * Also the algorithm registry and run(). Zero DOM access.
+ * ============================================================ */
+"use strict";
+
+(function (engine, calc) {
+  const registry = {};
+
+  /** Ready = arrived and unfinished, best first. Ties: key, arrival, input order. */
+  function readyQueue(list, time, key) {
+    return list
+      .filter(p => p.arrival <= time && p.remaining > 0)
+      .sort((a, b) => (key(a) - key(b)) || (a.arrival - b.arrival) || (a.index - b.index));
+  }
+
+  /** Keeps the running process unless preemptive and a strictly better one is ready. */
+  function choose(ready, current, key, preemptive) {
+    const best = ready.length ? ready[0] : null;
+    if (best && current && current.remaining > 0) {
+      if (!preemptive || key(current) <= key(best)) return current;
+    }
+    return best;
+  }
+
+  function describeTransition(list, prevPid, time, lastDecision) {
+    let event = "";
+    if (prevPid && prevPid !== "Idle") {
+      const prev = list.find(p => p.id === prevPid);
+      event += prev.remaining === 0
+        ? `${prevPid} finished at t = ${time}. `
+        : `${prevPid} preempted at t = ${time} (remaining ${prev.remaining}). `;
+    }
+    if (prevPid === "Idle") event += "CPU was idle. ";
+    const arrived = list
+      .filter(p => (prevPid === null ? p.arrival <= time : p.arrival > lastDecision && p.arrival <= time))
+      .map(p => p.id);
+    if (arrived.length) event += `Arrived: ${arrived.join(", ")}. `;
+    return event;
+  }
+
+  function describeChoice(chosen, ready, key, info) {
+    if (!chosen) return { event: "No process is ready, so the CPU is idle.", why: "The ready queue is empty." };
+    const why = ready.length > 1
+      ? `Compared ${info.label}: ${ready.map(p => `${p.id}=${key(p)}`).join(", ")} → ${chosen.id} has the ${info.rule}.`
+      : `${chosen.id} is the only ready process.`;
+    return { event: `${chosen.id} starts running.`, why };
+  }
+
+  function closeStep(step, time) {
+    if (!step) return;
+    step.end = time;
+    step.remaining = step.proc ? step.proc.remaining : null;
+    delete step.proc;
+  }
+
+  /**
+   * @param {Array} processes validated input {id, arrival, burst, priority}
+   * @param {Function} key smaller value = scheduled first
+   * @param {boolean} preemptive re-check the choice every time unit
+   * @param {{label:string, rule:string, short:string}} info wording for the step log
+   */
+  function simulate(processes, key, preemptive, info) {
+    const list = calc.makeCopies(processes);
+    const gantt = [], steps = [], completion = {};
+    let time = 0, done = 0, current = null, prevPid = null, step = null, lastDecision = 0;
+
+    while (done < list.length) {
+      const ready = readyQueue(list, time, key);
+      const chosen = choose(ready, current, key, preemptive);
+      const pid = chosen ? chosen.id : "Idle";
+
+      if (pid !== prevPid) {
+        closeStep(step, time);
+        const lead = describeTransition(list, prevPid, time, lastDecision);
+        const choice = describeChoice(chosen, ready, key, info);
+        step = {
+          start: time, end: time, proc: chosen, running: pid, remaining: null,
+          queue: ready.filter(p => p !== chosen).map(p => ({ id: p.id, note: `${info.short} ${key(p)}` })),
+          event: lead + choice.event, why: choice.why
+        };
+        steps.push(step);
+        lastDecision = time;
+      }
+
+      if (chosen) {
+        chosen.remaining -= 1;
+        calc.addToGantt(gantt, pid, time, time + 1);
+        if (chosen.remaining === 0) { completion[pid] = time + 1; done += 1; }
+      } else {
+        calc.addToGantt(gantt, "Idle", time, time + 1);
+      }
+      current = chosen; prevPid = pid; time += 1;
+    }
+    closeStep(step, time);
+    return { gantt, steps, completion };
+  }
+
+  function register(key, fn) { registry[key] = fn; }
+
+  /**
+   * Runs one algorithm and returns the full, UI-ready result.
+   * @returns {{gantt, steps, completion, rows, avgWT, avgTAT, makespan, idleTime, utilization, order}}
+   */
+  function run(key, processes, options = {}) {
+    const fn = registry[key];
+    if (!fn) throw new Error(`Unknown algorithm: ${key}`);
+    return calc.finishResult(processes, fn(processes, options));
+  }
+
+  Object.assign(engine, { simulate, register, run, readyQueue });
+})(CPULab.engine, CPULab.calc);
+
+</script>
+<script>
+/* ===== js/algorithms/fcfs.js ===== */
+/* fcfs.js — First Come, First Served (non-preemptive): earliest arrival first. */
+"use strict";
+CPULab.engine.register("fcfs", processes =>
+  CPULab.engine.simulate(processes, p => p.arrival, false, { label: "arrival times", rule: "earliest arrival", short: "arr" }));
+
+</script>
+<script>
+/* ===== js/algorithms/sjf.js ===== */
+/* sjf.js — Shortest Job First (non-preemptive): smallest burst time when the CPU is free. */
+"use strict";
+CPULab.engine.register("sjf", processes =>
+  CPULab.engine.simulate(processes, p => p.burst, false, { label: "burst times", rule: "shortest burst time", short: "burst" }));
+
+</script>
+<script>
+/* ===== js/algorithms/srtf.js ===== */
+/* srtf.js — Shortest Remaining Time First (preemptive SJF), re-checked every time unit. */
+"use strict";
+CPULab.engine.register("srtf", processes =>
+  CPULab.engine.simulate(processes, p => p.remaining, true, { label: "remaining times", rule: "smallest remaining time", short: "rem" }));
+
+</script>
+<script>
+/* ===== js/algorithms/priorityNonPreemptive.js ===== */
+/* priorityNonPreemptive.js — smaller number = higher priority; chosen when the CPU is free, never interrupted. */
+"use strict";
+CPULab.engine.register("priorityNP", processes =>
+  CPULab.engine.simulate(processes, p => p.priority, false, { label: "priorities", rule: "highest priority (smallest number)", short: "pri" }));
+
+</script>
+<script>
+/* ===== js/algorithms/priorityPreemptive.js ===== */
+/* priorityPreemptive.js — smaller number = higher priority; a strictly higher-priority arrival preempts. */
+"use strict";
+CPULab.engine.register("priorityP", processes =>
+  CPULab.engine.simulate(processes, p => p.priority, true, { label: "priorities", rule: "highest priority (smallest number)", short: "pri" }));
+
+</script>
+<script>
+/* ===== js/algorithms/roundRobin.js ===== */
+/* ============================================================
+ * roundRobin.js — Round Robin with a FIFO ready queue.
+ * Each turn runs min(quantum, remaining). Arrivals during a
+ * turn join the queue before the preempted process.
+ * Zero DOM access.
+ * ============================================================ */
+"use strict";
+
+(function (engine, calc) {
+  function roundRobin(processes, options) {
+    const quantum = options.quantum;
+    if (!Number.isInteger(quantum) || quantum < 1) throw new Error("Time quantum must be a whole number of at least 1.");
+
+    // stable sort: equal arrivals keep input order
+    const list = calc.makeCopies(processes).sort((a, b) => a.arrival - b.arrival);
+    const gantt = [], steps = [], completion = {}, queue = [];
+    let next = 0, time = 0, done = 0;
+
+    function admit(upTo) {
+      const added = [];
+      while (next < list.length && list[next].arrival <= upTo) {
+        queue.push(list[next]); added.push(list[next].id); next += 1;
+      }
+      return added;
+    }
+    const snapshot = () => queue.map(p => ({ id: p.id, note: `rem ${p.remaining}` }));
+
+    while (done < list.length) {
+      admit(time);
+      if (queue.length === 0) {
+        const until = list[next].arrival;
+        calc.addToGantt(gantt, "Idle", time, until);
+        steps.push({ start: time, end: until, running: "Idle", queue: [], remaining: null,
+          event: `CPU idle until t = ${until}.`, why: "The ready queue is empty." });
+        time = until;
+        continue;
+      }
+      const proc = queue.shift();
+      const slice = Math.min(quantum, proc.remaining);
+      const end = time + slice;
+      proc.remaining -= slice;
+      calc.addToGantt(gantt, proc.id, time, end);
+      const arrived = admit(end);
+
+      let event;
+      if (proc.remaining === 0) {
+        completion[proc.id] = end; done += 1;
+        event = `${proc.id} ran ${slice} and finished at t = ${end}.`;
+      } else {
+        queue.push(proc);
+        event = `${proc.id} ran ${slice} (quantum used), remaining ${proc.remaining} → back of the queue.`;
+      }
+      if (arrived.length) event += ` Arrived during the run: ${arrived.join(", ")}.`;
+      steps.push({ start: time, end, running: proc.id, remaining: proc.remaining, queue: snapshot(), event,
+        why: `${proc.id} was at the front of the FIFO queue; runs min(q = ${quantum}, remaining ${proc.remaining + slice}) = ${slice}.` });
+      time = end;
+    }
+    return { gantt, steps, completion };
+  }
+
+  engine.register("rr", roundRobin);
+})(CPULab.engine, CPULab.calc);
+
+</script>
+<script>
+/* ===== js/comparison.js ===== */
+/* ============================================================
+ * comparison.js — Controller helper
+ * Runs every algorithm on the SAME validated input and ranks
+ * them by average waiting time. No DOM access.
+ * ============================================================ */
+"use strict";
+
+(function (compare, data, engine) {
+  /**
+   * @param {Array} processes validated processes (never mutated)
+   * @param {{quantum:number|null, priorityValid:boolean}} options
+   * @returns {{entries:Array, skipped:Array}} entries sorted by avgWT, ties by avgTAT then list order
+   */
+  function compareAll(processes, options) {
+    const entries = [], skipped = [];
+    data.ALGORITHMS.forEach((algo, order) => {
+      if (algo.usesPriority && !options.priorityValid) {
+        skipped.push({ key: algo.key, reason: "some priorities are empty or invalid" });
+        return;
+      }
+      if (algo.usesQuantum && !options.quantum) {
+        skipped.push({ key: algo.key, reason: "the time quantum is invalid" });
+        return;
+      }
+      const copy = processes.map(p => ({ ...p }));
+      const result = engine.run(algo.key, copy, { quantum: options.quantum });
+      entries.push({ key: algo.key, order, avgWT: result.avgWT, avgTAT: result.avgTAT });
+    });
+
+    entries.sort((a, b) => (a.avgWT - b.avgWT) || (a.avgTAT - b.avgTAT) || (a.order - b.order));
+    const best = entries.length ? entries[0].avgWT : null;
+    entries.forEach((e, i) => {
+      e.rank = i > 0 && Math.abs(e.avgWT - entries[i - 1].avgWT) < 1e-9 ? entries[i - 1].rank : i + 1;
+      e.best = Math.abs(e.avgWT - best) < 1e-9;
+    });
+    return { entries, skipped };
+  }
+
+  compare.compareAll = compareAll;
+})(CPULab.compare, CPULab.data, CPULab.engine);
+
+</script>
+<script>
+/* ===== js/ui/theme.js ===== */
+/* ============================================================
+ * theme.js — Presentation: light / dark theme
+ * Dark by default; choice saved in localStorage when available.
+ * ============================================================ */
+"use strict";
+
+(function (ui) {
+  const STORAGE_KEY = "cpu-lab-theme";
+  const ICONS = {
+    sun: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="3.6"/><path d="M10 1.8v2M10 16.2v2M1.8 10h2M16.2 10h2M4.2 4.2l1.4 1.4M14.4 14.4l1.4 1.4M4.2 15.8l1.4-1.4M14.4 5.6l1.4-1.4"/></svg>',
+    moon: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M16.5 12.6A7 7 0 0 1 7.4 3.5a7 7 0 1 0 9.1 9.1z"/></svg>'
+  };
+
+  function readSaved() {
+    try { return localStorage.getItem(STORAGE_KEY); } catch (err) { return null; }
+  }
+  function save(mode) {
+    try { localStorage.setItem(STORAGE_KEY, mode); } catch (err) { /* storage unavailable: keep in memory */ }
+  }
+
+  function apply(mode, button) {
+    document.documentElement.dataset.mode = mode;
+    if (!button) return;
+    const dark = mode === "dark";
+    button.innerHTML = dark ? ICONS.sun : ICONS.moon;
+    button.setAttribute("aria-label", dark ? "Switch to light theme" : "Switch to dark theme");
+    button.title = button.getAttribute("aria-label");
+  }
+
+  function initTheme(button) {
+    const saved = readSaved();
+    let mode = saved === "light" || saved === "dark" ? saved : "dark";
+    apply(mode, button);
+    button.addEventListener("click", () => {
+      mode = mode === "dark" ? "light" : "dark";
+      apply(mode, button);
+      save(mode);
+    });
+  }
+
+  ui.initTheme = initTheme;
+})(CPULab.ui);
+
+</script>
+<script>
+/* ===== js/ui/render.js ===== */
+/* ============================================================
+ * render.js — Presentation layer
+ * Turns state and simulation results into DOM. Reads nothing
+ * from the engine; receives plain data from the controller.
+ * ============================================================ */
+"use strict";
+
+(function (ui, data) {
+  const MIN_UNIT_PX = 28;       // narrowest width of one time unit in the Gantt chart
+  const STAGGER_S = 0.12;       // Gantt block stagger
+  const els = {};
+
+  // ---- helpers -------------------------------------------------------------
+  const ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+  const esc = value => String(value ?? "").replace(/[&<>"']/g, ch => ESC[ch]);
+  const fmt = n => (Number.isInteger(n) ? String(n) : n.toFixed(2));
+  const fmt2 = n => n.toFixed(2);
+  const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function colorFor(pid) {
+    if (pid === "Idle") return null;
+    const n = parseInt(String(pid).slice(1), 10);
+    return data.COLORS[(Number.isFinite(n) ? n - 1 : 0) % data.COLORS.length];
+  }
+  /** Applies process colours after markup is inserted (keeps colours out of HTML strings). */
+  function paint(root) {
+    root.querySelectorAll("[data-color]").forEach(node => {
+      const color = colorFor(node.dataset.color);
+      if (color) node.style.backgroundColor = color;
+    });
+  }
+  function stagger(rows, stepMs) {
+    rows.forEach((row, i) => { row.style.animationDelay = `${Math.min(i * stepMs, 600)}ms`; });
+  }
+  const swatch = pid => `<span class="swatch${pid === "Idle" ? " idle" : ""}" data-color="${esc(pid)}" aria-hidden="true"></span>`;
+  const chip = (pid, note) => `<span class="chip${pid === "Idle" ? " idle" : ""}" data-color="${esc(pid)}">${esc(pid)}${note ? ` <small>${esc(note)}</small>` : ""}</span>`;
+
+  function cache() {
+    ["sideAlgos", "sidePresets", "crumbCurrent", "pageTitle", "pageDesc", "algoSwitch", "algoType", "quantumField",
+      "quantumInput", "quantumRange", "quantumError", "processTable", "processBody", "processEmpty", "priorityHelp",
+      "processErrors", "addProcessBtn", "runBtn", "summaryEmpty", "summaryBody", "runError", "mAvgWT", "mAvgTAT",
+      "mMakespan", "mUtil", "executionOrder", "ganttMeta", "ganttEmpty", "ganttScroll", "gantt", "ganttLegend",
+      "resultsEmpty", "resultsBody", "resultBody", "resultFoot", "stepLog", "logCount", "logBody", "compareNote",
+      "compareEmpty", "compareList", "menuBtn", "themeBtn", "scrim", "sidebar", "compareBtn", "clearBtn", "randomBtn"]
+      .forEach(id => { els[id] = document.getElementById(id); });
+    return els;
+  }
+
+  // ---- navigation & header -------------------------------------------------
+  function renderSidebar(state) {
+    els.sideAlgos.innerHTML = data.ALGORITHMS.map((a, i) => `
+      <li><button type="button" class="side-item" data-algo="${a.key}" aria-current="${a.key === state.algo}">
+        <span class="side-icon" aria-hidden="true">${i + 1}</span>
+        <span class="side-text">${esc(a.name)}<small>${esc(a.type)}</small></span>
+      </button></li>`).join("");
+    els.sidePresets.innerHTML = data.PRESETS.map((p, i) => `
+      <li><button type="button" class="side-item" data-preset="${i}" aria-current="${i === state.loadedPreset}">
+        <span class="side-icon" aria-hidden="true">E${i + 1}</span>
+        <span class="side-text">${esc(p.title)}<small>${esc(p.note)}</small></span>
+      </button></li>`).join("");
+  }
+
+  function renderAlgorithm(state) {
+    const algo = data.getAlgorithm(state.algo);
+    els.crumbCurrent.textContent = algo.name;
+    els.pageTitle.textContent = algo.full;
+    els.pageDesc.textContent = algo.description;
+    els.algoType.textContent = `${algo.type}${algo.usesPriority ? " · smaller priority number runs first" : ""}.`;
+    els.algoSwitch.innerHTML = data.ALGORITHMS.map(a => `
+      <button type="button" role="radio" data-algo="${a.key}" aria-checked="${a.key === state.algo}"
+        tabindex="${a.key === state.algo ? 0 : -1}" title="${esc(a.full)}">${esc(a.short || a.name)}</button>`).join("");
+    els.quantumField.hidden = !algo.usesQuantum;
+    els.quantumInput.value = state.quantum;
+    syncRange(state.quantum);
+    els.processTable.classList.toggle("priority-off", !algo.usesPriority);
+    els.priorityHelp.textContent = algo.usesPriority
+      ? "Priority: a smaller number means higher priority (required for this algorithm)."
+      : "Priority is only used by the two priority algorithms (smaller number = higher priority).";
+    renderSidebar(state);
+  }
+
+  function syncRange(value) {
+    const n = Number(value);
+    if (Number.isInteger(n) && n >= 1) els.quantumRange.value = String(Math.min(n, Number(els.quantumRange.max)));
+  }
+
+  // ---- process input --------------------------------------------------------
+  function renderProcessTable(state) {
+    const rows = state.processes;
+    els.processBody.innerHTML = rows.map((p, i) => `
+      <tr>
+        <th scope="row"><span class="pid">${swatch(p.id)}${esc(p.id)}</span></th>
+        <td><input class="num" type="number" inputmode="numeric" min="0" step="1" data-index="${i}" data-field="arrival" value="${esc(p.arrival)}" aria-label="${esc(p.id)} arrival time"></td>
+        <td><input class="num" type="number" inputmode="numeric" min="1" step="1" data-index="${i}" data-field="burst" value="${esc(p.burst)}" aria-label="${esc(p.id)} burst time"></td>
+        <td class="priority-cell"><input class="num" type="number" inputmode="numeric" min="0" step="1" data-index="${i}" data-field="priority" value="${esc(p.priority)}" aria-label="${esc(p.id)} priority"></td>
+        <td><button type="button" class="icon-del" data-remove="${i}" aria-label="Remove ${esc(p.id)}">×</button></td>
+      </tr>`).join("");
+    paint(els.processBody);
+    stagger([...els.processBody.rows], 25);
+    els.processEmpty.hidden = rows.length > 0;
+    els.processTable.hidden = rows.length === 0;
+    els.addProcessBtn.disabled = rows.length >= data.LIMITS.maxProcesses;
+  }
+
+  function renderInputErrors(errors, fieldErrors) {
+    els.processBody.querySelectorAll("input[data-field]").forEach(input => {
+      const message = fieldErrors[`${input.dataset.index}:${input.dataset.field}`];
+      input.setAttribute("aria-invalid", message ? "true" : "false");
+      if (message) input.setAttribute("aria-describedby", "processErrors"); else input.removeAttribute("aria-describedby");
+    });
+    if (!errors.length) { els.processErrors.hidden = true; els.processErrors.innerHTML = ""; return; }
+    els.processErrors.innerHTML = `<p>Fix ${errors.length === 1 ? "this" : `these ${errors.length}`} before running:</p>
+      <ul>${errors.map(e => `<li>${esc(e)}</li>`).join("")}</ul>`;
+    els.processErrors.hidden = false;
+  }
+
+  function clearFieldError(input) { input.setAttribute("aria-invalid", "false"); }
+
+  function renderQuantumError(message) {
+    els.quantumError.textContent = message || "";
+    els.quantumError.hidden = !message;
+    els.quantumInput.setAttribute("aria-invalid", message ? "true" : "false");
+  }
+
+  // ---- outputs ---------------------------------------------------------------
+  function countUp(el, value, format) {
+    if (reducedMotion()) { el.textContent = format(value); return; }
+    const start = performance.now(), duration = 700;
+    const tick = now => {
+      const k = Math.min(1, (now - start) / duration);
+      el.textContent = format(value * (1 - (1 - k) ** 3));
+      if (k < 1) requestAnimationFrame(tick); else el.textContent = format(value);
+    };
+    requestAnimationFrame(tick);
+  }
+
+  function renderSummary(result) {
+    els.summaryEmpty.hidden = true;
+    els.runError.hidden = true;
+    els.summaryBody.hidden = false;
+    els.summaryBody.classList.remove("reveal"); void els.summaryBody.offsetWidth; els.summaryBody.classList.add("reveal");
+    countUp(els.mAvgWT, result.avgWT, fmt2);
+    countUp(els.mAvgTAT, result.avgTAT, fmt2);
+    countUp(els.mMakespan, result.makespan, n => String(Math.round(n)));
+    countUp(els.mUtil, result.utilization * 100, n => `${n.toFixed(1)}%`);
+    els.executionOrder.innerHTML = result.order.map(pid => `<li><span class="tag" data-color="${esc(pid)}">${esc(pid)}</span></li>`).join("");
+    paint(els.executionOrder);
+  }
+
+  function renderGantt(result, label) {
+    const segs = result.gantt, total = result.makespan;
+    els.ganttEmpty.hidden = true;
+    els.ganttScroll.hidden = false;
+    els.ganttMeta.textContent = `${label} · 0–${total}`;
+    if (!segs.length || total <= 0) { els.gantt.textContent = "Nothing to draw."; return; }
+
+    const available = els.ganttScroll.clientWidth || 600;
+    const unitPx = Math.max(MIN_UNIT_PX, available / total);
+    els.gantt.style.width = total * MIN_UNIT_PX > available ? `${total * MIN_UNIT_PX}px` : "100%";
+
+    const bars = document.createElement("div");
+    bars.className = "gantt-bars";
+    bars.setAttribute("role", "list");
+    const motion = !reducedMotion();
+    segs.forEach((seg, i) => {
+      const span = seg.end - seg.start, widthPx = span * unitPx;
+      const block = document.createElement("div");
+      block.className = "gantt-seg" + (seg.pid === "Idle" ? " idle" : "");
+      block.setAttribute("role", "listitem");
+      block.setAttribute("aria-label", `${seg.pid} from ${seg.start} to ${seg.end}`);
+      block.title = `${seg.pid}: ${seg.start} → ${seg.end} (${span} unit${span === 1 ? "" : "s"})`;
+      block.style.flex = `${span} 0 0`;
+      const color = colorFor(seg.pid);
+      if (color) block.style.backgroundColor = color;
+      if (motion) block.style.animationDelay = `${Math.min(i * STAGGER_S, 3)}s`;
+      if (widthPx >= 22) {
+        const name = document.createElement("b");
+        name.textContent = seg.pid === "Idle" ? (widthPx >= 34 ? "Idle" : "–") : seg.pid;
+        block.appendChild(name);
+      }
+      if (widthPx >= 54) {
+        const range = document.createElement("small");
+        range.textContent = `${seg.start}–${seg.end}`;
+        block.appendChild(range);
+      }
+      bars.appendChild(block);
+    });
+
+    const ticks = document.createElement("div");
+    ticks.className = "gantt-ticks";
+    ticks.setAttribute("aria-hidden", "true");
+    const marks = [segs[0].start, ...segs.map(s => s.end)];
+    marks.forEach((t, i) => {
+      const tick = document.createElement("span");
+      tick.textContent = String(t);
+      tick.style.left = `${(t / total) * 100}%`;
+      if (i === 0) tick.className = "first";
+      else if (i === marks.length - 1) tick.className = "last";
+      ticks.appendChild(tick);
+    });
+
+    els.gantt.replaceChildren(bars, ticks);
+    els.ganttScroll.scrollLeft = 0;
+
+    const pids = [...new Set(segs.map(s => s.pid))].sort((a, b) =>
+      (a === "Idle") - (b === "Idle") || parseInt(a.slice(1), 10) - parseInt(b.slice(1), 10));
+    els.ganttLegend.innerHTML = pids.map(pid => `<li>${swatch(pid)}${esc(pid)}</li>`).join("");
+    paint(els.ganttLegend);
+  }
+
+  function renderResults(result, showPriority) {
+    els.resultsEmpty.hidden = true;
+    els.resultsBody.hidden = false;
+    els.resultBody.innerHTML = result.rows.map(r => `
+      <tr>
+        <th scope="row"><span class="pid">${swatch(r.id)}${esc(r.id)}</span></th>
+        <td class="num-col">${r.arrival}</td><td class="num-col">${r.burst}</td>
+        <td class="num-col">${showPriority && r.priority !== null ? r.priority : '<span class="muted">—</span>'}</td>
+        <td class="num-col">${r.ct}</td><td class="num-col">${r.tat}</td><td class="num-col">${r.wt}</td>
+      </tr>`).join("");
+    paint(els.resultBody);
+    stagger([...els.resultBody.rows], 40);
+    els.resultFoot.innerHTML = `<tr><td colspan="5">Average</td><td class="num-col">${fmt2(result.avgTAT)}</td><td class="num-col">${fmt2(result.avgWT)}</td></tr>`;
+  }
+
+  function renderLog(result, firstRender) {
+    const steps = result.steps;
+    els.logCount.textContent = `${steps.length} step${steps.length === 1 ? "" : "s"}`;
+    els.logBody.innerHTML = steps.map(s => {
+      const queue = s.queue.length ? `<div class="q">${s.queue.map(q => chip(q.id, q.note)).join("")}</div>` : '<span class="muted">empty</span>';
+      const remaining = s.remaining === null || s.remaining === undefined ? '<span class="muted">—</span>' : s.remaining;
+      return `<tr>
+        <td>${s.start}–${s.end}</td>
+        <td>${chip(s.running)}</td>
+        <td>${queue}</td>
+        <td class="num-col">${remaining}</td>
+        <td>${esc(s.event)}</td>
+        <td class="reason">${esc(s.why)}</td>
+      </tr>`;
+    }).join("");
+    paint(els.logBody);
+    if (firstRender) els.stepLog.open = window.matchMedia("(min-width: 861px)").matches;
+  }
+
+  function renderCompare(outcome, currentKey, quantum) {
+    const { entries, skipped } = outcome;
+    els.compareEmpty.hidden = true;
+    els.compareList.hidden = false;
+    const max = Math.max(0, ...entries.map(e => e.avgWT));
+    const head = `<li class="cmp-row cmp-head" aria-hidden="true"><span>#</span><span>Algorithm</span><span>Average waiting time</span><span class="cmp-val">Avg WT</span><span class="cmp-val">Avg TAT</span></li>`;
+    els.compareList.innerHTML = head + entries.map((e, i) => {
+      const algo = data.getAlgorithm(e.key);
+      const name = algo.usesQuantum ? `${algo.name} (q = ${quantum})` : algo.name;
+      const badges = (e.best ? '<span class="badge best">Best</span>' : "") + (e.key === currentKey ? '<span class="badge">Current</span>' : "");
+      return `<li class="cmp-row${e.best ? " best" : ""}" data-rank="${i}">
+        <span class="cmp-rank">${e.rank}</span>
+        <span class="cmp-name">${esc(name)}${badges}</span>
+        <span class="cmp-track" aria-hidden="true"><span class="cmp-fill" data-width="${max > 0 ? Math.max(2, (e.avgWT / max) * 100) : 2}"></span></span>
+        <span class="cmp-val">${fmt2(e.avgWT)}<small class="short">WT</small></span>
+        <span class="cmp-val">${fmt2(e.avgTAT)}<small class="short">TAT</small></span>
+      </li>`;
+    }).join("");
+    stagger([...els.compareList.querySelectorAll(".cmp-row:not(.cmp-head)")], 50);
+    const fills = [...els.compareList.querySelectorAll(".cmp-fill")];
+    requestAnimationFrame(() => requestAnimationFrame(() => fills.forEach(f => { f.style.width = `${f.dataset.width}%`; })));
+
+    const base = "Same processes for every algorithm, ranked by average waiting time (lower is better).";
+    els.compareNote.textContent = skipped.length
+      ? `${base} Skipped ${skipped.map(s => `${data.getAlgorithm(s.key).name} (${s.reason})`).join("; ")}.`
+      : base;
+  }
+
+  function resetOutputs() {
+    els.summaryBody.hidden = true;
+    els.summaryEmpty.hidden = false;
+    els.runError.hidden = true;
+    els.ganttScroll.hidden = true;
+    els.ganttEmpty.hidden = false;
+    els.ganttMeta.textContent = "";
+    els.ganttLegend.innerHTML = "";
+    els.resultsBody.hidden = true;
+    els.resultsEmpty.hidden = false;
+  }
+
+  function resetCompare() {
+    els.compareList.hidden = true;
+    els.compareList.innerHTML = "";
+    els.compareEmpty.hidden = false;
+  }
+
+  function markStale(isStale) {
+    const note = isStale ? " · inputs changed — run again" : "";
+    els.ganttMeta.textContent = els.ganttMeta.textContent.replace(/ · inputs changed — run again$/, "") + note;
+  }
+
+  function showRunError(message) {
+    els.summaryEmpty.hidden = true;
+    els.runError.innerHTML = `<p>${esc(message)}</p>`;
+    els.runError.hidden = false;
+  }
+
+  Object.assign(ui, {
+    cache, els, renderSidebar, renderAlgorithm, syncRange, renderProcessTable, renderInputErrors, clearFieldError,
+    renderQuantumError, renderSummary, renderGantt, renderResults, renderLog, renderCompare, resetOutputs,
+    resetCompare, markStale, showRunError, colorFor
+  });
+})(CPULab.ui, CPULab.data);
+
+</script>
+<script>
+/* ===== js/main.js ===== */
+/* ============================================================
+ * main.js — Controller layer
+ * Wires user events to actions, validates input, runs the
+ * engine and hands plain results to the presentation layer.
+ * ============================================================ */
+"use strict";
+
+(function (lab) {
+  const { data, engine, compare, ui } = lab;
+  const state = data.createState();
+  let lastRun = null;          // { result, algo } of the latest successful run
+  let els;
+
+  // ---- state changes ---------------------------------------------------------
+  function selectAlgorithm(key) {
+    if (!data.ALGORITHMS.some(a => a.key === key) || key === state.algo) return;
+    state.algo = key;
+    state.loadedPreset = null;
+    ui.renderAlgorithm(state);
+    ui.renderInputErrors([], {});
+    ui.renderQuantumError("");
+    ui.resetOutputs();
+    lastRun = null;
+  }
+
+  function loadPreset(index) {
+    const preset = data.PRESETS[index];
+    if (!preset) return;
+    state.algo = preset.algo;
+    if (preset.quantum) state.quantum = String(preset.quantum);
+    state.processes = data.presetProcesses(preset);
+    state.loadedPreset = index;
+    ui.renderAlgorithm(state);
+    ui.renderProcessTable(state);
+    ui.renderInputErrors([], {});
+    ui.renderQuantumError("");
+    ui.resetOutputs();
+    ui.resetCompare();
+    lastRun = null;
+  }
+
+  function renumber() {
+    state.processes.forEach((p, i) => { p.id = data.processId(i); });
+  }
+
+  function inputsChanged() {
+    if (state.loadedPreset !== null) { state.loadedPreset = null; ui.renderSidebar(state); }
+    if (lastRun && !lastRun.stale) { lastRun.stale = true; ui.markStale(true); }
+  }
+
+  function addProcess() {
+    if (state.processes.length >= data.LIMITS.maxProcesses) return;
+    const last = state.processes[state.processes.length - 1];
+    state.processes.push({ id: "", arrival: last ? last.arrival : "0", burst: "3", priority: "1" });
+    renumber();
+    ui.renderProcessTable(state);
+    inputsChanged();
+    const inputs = els.processBody.querySelectorAll('input[data-field="arrival"]');
+    if (inputs.length) inputs[inputs.length - 1].focus();
+  }
+
+  function removeProcess(index) {
+    state.processes.splice(index, 1);
+    renumber();
+    ui.renderProcessTable(state);
+    ui.renderInputErrors([], {});
+    inputsChanged();
+    const buttons = els.processBody.querySelectorAll("[data-remove]");
+    (buttons[Math.min(index, buttons.length - 1)] || els.addProcessBtn).focus();
+  }
+
+  function randomProcesses() {
+    const count = 4 + Math.floor(Math.random() * 3);
+    const pick = (min, max) => String(min + Math.floor(Math.random() * (max - min + 1)));
+    state.processes = Array.from({ length: count }, () => ({ id: "", arrival: pick(0, 8), burst: pick(1, 9), priority: pick(1, 5) }));
+    renumber();
+    ui.renderProcessTable(state);
+    ui.renderInputErrors([], {});
+    inputsChanged();
+  }
+
+  function clearProcesses() {
+    state.processes = [];
+    ui.renderProcessTable(state);
+    ui.renderInputErrors([], {});
+    inputsChanged();
+  }
+
+  function editField(input) {
+    const index = Number(input.dataset.index), field = input.dataset.field;
+    const row = state.processes[index];
+    if (!row || !["arrival", "burst", "priority"].includes(field)) return;
+    row[field] = input.value;
+    ui.clearFieldError(input);
+    inputsChanged();
+  }
+
+  function setQuantum(value, source) {
+    state.quantum = value;
+    if (source === "range") els.quantumInput.value = value; else ui.syncRange(value);
+    ui.renderQuantumError("");
+    inputsChanged();
+  }
+
+  // ---- validation ------------------------------------------------------------
+  /** Returns validated input or null after showing the errors. */
+  function validateInput(forCompare) {
+    const algo = data.getAlgorithm(state.algo);
+    const checked = data.validateProcesses(state.processes, !forCompare && algo.usesPriority);
+    const quantum = data.validateQuantum(state.quantum);
+    const quantumNeeded = !forCompare && algo.usesQuantum;
+
+    ui.renderInputErrors(checked.errors, checked.fieldErrors);
+    ui.renderQuantumError(quantumNeeded && quantum.error ? quantum.error : "");
+    if (checked.errors.length || (quantumNeeded && quantum.error)) {
+      focusFirstError();
+      return null;
+    }
+    return { processes: checked.processes, quantum: quantum.error ? null : quantum.value, priorityValid: checked.priorityValid };
+  }
+
+  function focusFirstError() {
+    const target = els.quantumInput.getAttribute("aria-invalid") === "true" && !els.quantumField.hidden
+      ? els.quantumInput
+      : els.processBody.querySelector('[aria-invalid="true"]') || els.processErrors;
+    if (target && typeof target.focus === "function") {
+      if (target === els.processErrors) target.setAttribute("tabindex", "-1");
+      target.focus({ preventScroll: false });
+    }
+  }
+
+  // ---- actions -----------------------------------------------------------------
+  function runSimulation() {
+    const input = validateInput(false);
+    if (!input) return;
+    try {
+      const algo = data.getAlgorithm(state.algo);
+      const result = engine.run(state.algo, input.processes, { quantum: input.quantum });
+      const label = algo.usesQuantum ? `${algo.name} (q = ${input.quantum})` : algo.name;
+      lastRun = { result, label, stale: false };
+      ui.renderSummary(result);
+      ui.renderGantt(result, label);
+      ui.renderResults(result, true);
+      ui.renderLog(result, true);
+      runComparison(input);
+      if (window.matchMedia("(max-width: 1150px)").matches) {
+        document.getElementById("summary").scrollIntoView({ block: "start" });
+      }
+    } catch (err) {
+      lastRun = null;
+      ui.resetOutputs();
+      ui.showRunError("The simulation could not be completed. Check the inputs and try again.");
+    }
+  }
+
+  function runComparison(validated) {
+    const input = validated || validateInput(true);
+    if (!input) return;
+    try {
+      const outcome = compare.compareAll(input.processes, { quantum: input.quantum, priorityValid: input.priorityValid });
+      ui.renderCompare(outcome, state.algo, input.quantum);
+    } catch (err) {
+      ui.resetCompare();
+      els.compareNote.textContent = "The comparison could not be completed. Check the inputs and try again.";
+    }
+  }
+
+  // ---- drawer (mobile sidebar) -----------------------------------------------
+  function setDrawer(open) {
+    document.body.classList.toggle("drawer-open", open);
+    els.menuBtn.setAttribute("aria-expanded", String(open));
+    els.menuBtn.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+    els.scrim.hidden = !open;
+    if (open) {
+      const current = els.sidebar.querySelector('[aria-current="true"]') || els.sidebar.querySelector("button");
+      if (current) current.focus();
+    }
+  }
+  const drawerOpen = () => document.body.classList.contains("drawer-open");
+  function closeDrawer(returnFocus) {
+    if (!drawerOpen()) return;
+    setDrawer(false);
+    if (returnFocus) els.menuBtn.focus();
+  }
+
+  // ---- keyboard for the algorithm radio group --------------------------------
+  function onSwitchKey(event) {
+    const keys = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
+    if (!(event.key in keys)) return;
+    event.preventDefault();
+    const list = data.ALGORITHMS;
+    const index = list.findIndex(a => a.key === state.algo);
+    const next = list[(index + keys[event.key] + list.length) % list.length].key;
+    selectAlgorithm(next);
+    const button = els.algoSwitch.querySelector(`[data-algo="${next}"]`);
+    if (button) button.focus();
+  }
+
+  // ---- wiring ------------------------------------------------------------------
+  function bindEvents() {
+    els.sideAlgos.addEventListener("click", e => {
+      const button = e.target.closest("[data-algo]");
+      if (button) { selectAlgorithm(button.dataset.algo); closeDrawer(false); }
+    });
+    els.sidePresets.addEventListener("click", e => {
+      const button = e.target.closest("[data-preset]");
+      if (!button) return;
+      loadPreset(Number(button.dataset.preset));
+      closeDrawer(false);
+      document.getElementById("controls").scrollIntoView({ block: "start" });
+    });
+    els.algoSwitch.addEventListener("click", e => {
+      const button = e.target.closest("[data-algo]");
+      if (button) selectAlgorithm(button.dataset.algo);
+    });
+    els.algoSwitch.addEventListener("keydown", onSwitchKey);
+
+    els.processBody.addEventListener("input", e => { if (e.target.matches("input[data-field]")) editField(e.target); });
+    els.processBody.addEventListener("click", e => {
+      const button = e.target.closest("[data-remove]");
+      if (button) removeProcess(Number(button.dataset.remove));
+    });
+    els.processBody.addEventListener("keydown", e => {
+      if (e.key === "Enter" && e.target.matches("input[data-field]")) { e.preventDefault(); runSimulation(); }
+    });
+    els.addProcessBtn.addEventListener("click", addProcess);
+    els.randomBtn.addEventListener("click", randomProcesses);
+    els.clearBtn.addEventListener("click", clearProcesses);
+    els.quantumInput.addEventListener("input", e => setQuantum(e.target.value, "input"));
+    els.quantumRange.addEventListener("input", e => setQuantum(e.target.value, "range"));
+    els.runBtn.addEventListener("click", runSimulation);
+    els.compareBtn.addEventListener("click", () => runComparison(null));
+
+    els.menuBtn.addEventListener("click", () => setDrawer(!drawerOpen()));
+    els.scrim.addEventListener("click", () => closeDrawer(true));
+    document.addEventListener("keydown", e => { if (e.key === "Escape") closeDrawer(true); });
+    window.matchMedia("(min-width: 861px)").addEventListener("change", e => { if (e.matches) closeDrawer(false); });
+
+    let resizeTimer = null;
+    window.addEventListener("resize", () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        if (!lastRun) return;
+        ui.renderGantt(lastRun.result, lastRun.label);
+        if (lastRun.stale) ui.markStale(true);
+      }, 150);
+    });
+  }
+
+  function init() {
+    els = ui.cache();
+    ui.initTheme(els.themeBtn);
+    bindEvents();
+    loadPreset(0);
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  else init();
+})(CPULab);
+
+</script>
+</body>
+</html>

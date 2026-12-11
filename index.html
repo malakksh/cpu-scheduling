@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en" data-mode="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Interactive CPU scheduling simulator: FCFS, SJF, SRTF, Priority and Round Robin with Gantt charts, metrics and comparison.">
+<title>CPU Scheduling Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<div class="app">
+  <aside class="sidebar" id="sidebar" aria-label="Algorithms and examples">
+    <div class="brand">
+      <span class="brand-logo" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 18 18"><rect x="1" y="3" width="7" height="4" rx="1.5" fill="#fff"/><rect x="9" y="3" width="8" height="4" rx="1.5" fill="#fff" opacity=".6"/><rect x="1" y="11" width="11" height="4" rx="1.5" fill="#fff" opacity=".85"/></svg>
+      </span>
+      <div><span class="brand-name">CPU Scheduling Lab</span><span class="brand-sub">Operating Systems</span></div>
+    </div>
+    <nav aria-labelledby="sideAlgosLabel">
+      <h2 class="side-label" id="sideAlgosLabel">Algorithms</h2>
+      <ul class="side-list" id="sideAlgos"></ul>
+    </nav>
+    <nav aria-labelledby="sidePresetsLabel">
+      <h2 class="side-label" id="sidePresetsLabel">Examples</h2>
+      <ul class="side-list" id="sidePresets"></ul>
+    </nav>
+  </aside>
+  <div class="scrim" id="scrim" hidden></div>
+
+  <div class="main-col">
+    <header class="topbar">
+      <button class="icon-btn menu-btn" id="menuBtn" type="button" aria-label="Open menu" aria-controls="sidebar" aria-expanded="false">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14"/></svg>
+      </button>
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <ol><li>Simulator</li><li aria-current="page" id="crumbCurrent">FCFS</li></ol>
+      </nav>
+      <nav class="top-links" aria-label="Sections">
+        <a href="#controls">Controls</a><a href="#results">Results</a><a href="#compare">Compare</a>
+      </nav>
+      <button class="icon-btn" id="themeBtn" type="button" aria-label="Switch theme"></button>
+    </header>
+
+    <main class="content" id="main" tabindex="-1">
+      <div class="page-head">
+        <div>
+          <h1 id="pageTitle">First Come, First Served</h1>
+          <p id="pageDesc" class="page-desc"></p>
+        </div>
+        <ol class="flow" aria-label="How to use">
+          <li><span>1</span>Select algorithm</li>
+          <li><span>2</span>Enter processes</li>
+          <li><span>3</span>Run simulation</li>
+        </ol>
+      </div>
+
+      <div class="grid-2">
+        <section class="card" id="controls" aria-labelledby="controlsTitle">
+          <h2 class="card-title" id="controlsTitle">Controls</h2>
+
+          <fieldset class="block">
+            <legend class="step-label"><span class="step-num">1</span>Select algorithm</legend>
+            <div class="segmented" id="algoSwitch" role="radiogroup" aria-label="Scheduling algorithm"></div>
+            <p class="help" id="algoType"></p>
+          </fieldset>
+
+          <div class="block" id="quantumField" hidden>
+            <label class="field-label" for="quantumInput">Time quantum (q)</label>
+            <div class="quantum-row">
+              <input class="num" type="number" id="quantumInput" inputmode="numeric" min="1" max="99" step="1" aria-describedby="quantumHelp quantumError">
+              <input type="range" id="quantumRange" min="1" max="10" step="1" aria-label="Time quantum slider">
+            </div>
+            <p class="help" id="quantumHelp">Time units a process may run before it returns to the back of the queue.</p>
+            <p class="field-error" id="quantumError" role="alert" hidden></p>
+          </div>
+
+          <div class="block">
+            <div class="block-head">
+              <h3 class="step-label"><span class="step-num">2</span>Enter processes</h3>
+              <div class="toolbar">
+                <button class="btn" type="button" id="addProcessBtn">+ Add</button>
+                <button class="btn" type="button" id="randomBtn">Random</button>
+                <button class="btn" type="button" id="clearBtn">Clear</button>
+              </div>
+            </div>
+            <div class="table-scroll">
+              <table class="process-table" id="processTable">
+                <caption class="sr-only">Processes to schedule</caption>
+                <thead><tr><th scope="col">Process</th><th scope="col">Arrival time</th><th scope="col">Burst time</th><th scope="col" id="priorityHead">Priority</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+                <tbody id="processBody"></tbody>
+              </table>
+            </div>
+            <p class="empty-row" id="processEmpty" hidden>No processes. Add one or load an example from the sidebar.</p>
+            <p class="help" id="priorityHelp">Priority: a smaller number means higher priority.</p>
+            <div class="error-box" id="processErrors" role="alert" hidden></div>
+          </div>
+
+          <div class="block run-block">
+            <h3 class="step-label"><span class="step-num">3</span>Run simulation</h3>
+            <button class="run-btn" type="button" id="runBtn">Run simulation</button>
+          </div>
+        </section>
+
+        <section class="card" id="summary" aria-labelledby="summaryTitle">
+          <h2 class="card-title" id="summaryTitle">Summary</h2>
+          <div class="formulas" aria-label="Formulas">
+            <code class="formula">TAT = CT − AT</code>
+            <code class="formula">WT = TAT − BT</code>
+          </div>
+          <div class="empty-state" id="summaryEmpty">
+            <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><rect x="4" y="10" width="14" height="8" rx="2" fill="currentColor" opacity=".55"/><rect x="20" y="10" width="16" height="8" rx="2" fill="currentColor" opacity=".3"/><rect x="4" y="22" width="22" height="8" rx="2" fill="currentColor" opacity=".4"/></svg>
+            <p><strong>No simulation yet</strong></p>
+            <p>Choose an algorithm, enter processes and press <b>Run simulation</b>.</p>
+          </div>
+          <div id="summaryBody" hidden>
+            <dl class="metrics">
+              <div class="metric"><dt>Average waiting time</dt><dd id="mAvgWT">0.00</dd></div>
+              <div class="metric"><dt>Average turnaround time</dt><dd id="mAvgTAT">0.00</dd></div>
+              <div class="metric"><dt>Total time</dt><dd id="mMakespan">0</dd></div>
+              <div class="metric"><dt>CPU utilization</dt><dd id="mUtil">0%</dd></div>
+            </dl>
+            <h3 class="sub-title">Execution order</h3>
+            <ol class="order" id="executionOrder" aria-label="Execution order"></ol>
+          </div>
+          <div class="error-box" id="runError" role="alert" hidden></div>
+        </section>
+      </div>
+
+      <section class="card" id="gantt-card" aria-labelledby="ganttTitle">
+        <div class="card-head">
+          <h2 class="card-title" id="ganttTitle">Gantt chart</h2>
+          <span class="card-meta" id="ganttMeta"></span>
+        </div>
+        <p class="empty-inline" id="ganttEmpty">The chart appears here after you run a simulation.</p>
+        <div class="gantt-scroll" id="ganttScroll" tabindex="0" role="region" aria-label="Gantt chart, scroll sideways for long timelines" hidden>
+          <div class="gantt" id="gantt"></div>
+        </div>
+        <ul class="legend" id="ganttLegend" aria-label="Legend"></ul>
+      </section>
+
+      <section class="card" id="results" aria-labelledby="resultsTitle">
+        <h2 class="card-title" id="resultsTitle">Results per process</h2>
+        <p class="empty-inline" id="resultsEmpty">Completion, turnaround and waiting times appear here.</p>
+        <div id="resultsBody" hidden>
+          <div class="table-scroll">
+            <table class="data-table" id="resultTable">
+              <caption class="sr-only">Completion, turnaround and waiting time per process</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Process</th>
+                  <th scope="col" class="num-col"><span class="long">Arrival</span><abbr class="short" title="Arrival time">AT</abbr></th>
+                  <th scope="col" class="num-col"><span class="long">Burst</span><abbr class="short" title="Burst time">BT</abbr></th>
+                  <th scope="col" class="num-col"><span class="long">Priority</span><abbr class="short" title="Priority">Pr</abbr></th>
+                  <th scope="col" class="num-col"><abbr title="Completion time">CT</abbr></th>
+                  <th scope="col" class="num-col"><abbr title="Turnaround time">TAT</abbr></th>
+                  <th scope="col" class="num-col"><abbr title="Waiting time">WT</abbr></th>
+                </tr>
+              </thead>
+              <tbody id="resultBody"></tbody>
+              <tfoot id="resultFoot"></tfoot>
+            </table>
+          </div>
+
+          <details class="log" id="stepLog">
+            <summary><span>Step-by-step scheduling log</span><span class="card-meta" id="logCount"></span></summary>
+            <div class="table-scroll">
+              <table class="data-table log-table">
+                <caption class="sr-only">Every scheduling decision in order</caption>
+                <thead><tr><th scope="col">Time</th><th scope="col">Running</th><th scope="col">Ready queue</th><th scope="col" class="num-col">Remaining</th><th scope="col">Event</th><th scope="col">Reason</th></tr></thead>
+                <tbody id="logBody"></tbody>
+              </table>
+            </div>
+          </details>
+        </div>
+      </section>
+
+      <section class="card" id="compare" aria-labelledby="compareTitle">
+        <div class="card-head">
+          <h2 class="card-title" id="compareTitle">Compare algorithms</h2>
+          <button class="btn" type="button" id="compareBtn">Compare now</button>
+        </div>
+        <p class="help" id="compareNote">Runs all six algorithms on the same processes, ranked by average waiting time (lower is better).</p>
+        <p class="empty-inline" id="compareEmpty">Press <b>Compare now</b> or run a simulation.</p>
+        <ol class="compare-list" id="compareList" hidden></ol>
+      </section>
+
+      <footer class="footer">CPU Scheduling Lab · Operating Systems · runs entirely in your browser</footer>
+    </main>
+  </div>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/calculations.js"></script>
+<script src="js/algorithms/engine.js"></script>
+<script src="js/algorithms/fcfs.js"></script>
+<script src="js/algorithms/sjf.js"></script>
+<script src="js/algorithms/srtf.js"></script>
+<script src="js/algorithms/priorityNonPreemptive.js"></script>
+<script src="js/algorithms/priorityPreemptive.js"></script>
+<script src="js/algorithms/roundRobin.js"></script>
+<script src="js/comparison.js"></script>
+<script src="js/ui/theme.js"></script>
+<script src="js/ui/render.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
